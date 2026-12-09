@@ -20,11 +20,16 @@ struct BasicItemInfo_t
 	BasicItemInfo_t(const BasicItemInfo_t &other)
 	{
 		pidlComplete.reset(ILCloneFull(other.pidlComplete.get()));
-		pridl.reset(ILCloneChild(other.pridl.get()));
+
+		if (other.pridl)
+		{
+			pridl.reset(ILCloneChild(other.pridl.get()));
+		}
 		wfd = other.wfd;
 		isFindDataValid = other.isFindDataValid;
 		StringCchCopy(szDisplayName, std::size(szDisplayName), other.szDisplayName);
 		isRoot = other.isRoot;
+		isParentEntry = other.isParentEntry;
 	}
 
 	unique_pidl_absolute pidlComplete;
@@ -33,6 +38,10 @@ struct BasicItemInfo_t
 	bool isFindDataValid;
 	TCHAR szDisplayName[MAX_PATH];
 	bool isRoot;
+
+	// Indicates that the item is the special ".." entry used to navigate to the parent folder,
+	// rather than an actual item in the current folder.
+	bool isParentEntry;
 
 	std::wstring getFullPath() const
 	{

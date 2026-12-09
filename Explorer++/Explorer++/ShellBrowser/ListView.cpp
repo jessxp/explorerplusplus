@@ -293,7 +293,9 @@ void ShellBrowserImpl::OnListViewDoubleClick(const NMITEMACTIVATE *eventInfo)
 
 	const auto &item = GetItemByIndex(eventInfo->iItem);
 
-	if (WI_IsFlagSet(eventInfo->uKeyFlags, LVKF_ALT))
+	// The special ".." entry has no child pidl, so alt+double-click navigates instead of showing
+	// properties.
+	if (WI_IsFlagSet(eventInfo->uKeyFlags, LVKF_ALT) && !item.isParentEntry)
 	{
 		ShowMultipleFileProperties(m_directoryState.pidlDirectory.Raw(), { item.pridl.Raw() },
 			m_owner);
@@ -1102,10 +1104,21 @@ void ShellBrowserImpl::ShowPropertiesForSelectedItems() const
 
 	while ((item = ListView_GetNextItem(m_listView, item, LVNI_SELECTED)) != -1)
 	{
+		// The special ".." entry has no child pidl, so skip it.
+		if (GetItemByIndex(item).isParentEntry)
+		{
+			continue;
+		}
+
 		auto pidl = GetItemChildIdl(item);
 
 		rawPidls.push_back(pidl.get());
 		pidls.push_back(std::move(pidl));
+	}
+
+	if (rawPidls.empty())
+	{
+		return;
 	}
 
 	ShowMultipleFileProperties(m_directoryState.pidlDirectory.Raw(), rawPidls, m_owner);
@@ -1342,6 +1355,12 @@ HRESULT ShellBrowserImpl::GetListViewSelectionAttributes(SFGAOF *attributes) con
 
 	while ((item = ListView_GetNextItem(m_listView, item, LVNI_SELECTED)) != -1)
 	{
+		// The special ".." entry has no child pidl, so skip it.
+		if (GetItemByIndex(item).isParentEntry)
+		{
+			continue;
+		}
+
 		auto pidl = GetItemChildIdl(item);
 
 		rawChildPidls.push_back(pidl.get());
@@ -1374,6 +1393,27 @@ std::vector<PidlAbsolute> ShellBrowserImpl::GetSelectedItemPidls() const
 	return selectedItemPidls;
 }
 
+std::vector<PidlAbsolute> ShellBrowserImpl::GetSelectedNonParentItemPidls() const
+{
+	std::vector<PidlAbsolute> selectedItemPidls;
+	int index = -1;
+
+	while ((index = ListView_GetNextItem(m_listView, index, LVNI_SELECTED)) != -1)
+	{
+		const auto &item = GetItemByIndex(index);
+
+		// The special ".." entry is excluded from operations that act on real items.
+		if (item.isParentEntry)
+		{
+			continue;
+		}
+
+		selectedItemPidls.push_back(item.pidlComplete);
+	}
+
+	return selectedItemPidls;
+}
+
 void ShellBrowserImpl::OnListViewBeginDrag(const NMLISTVIEW *info)
 {
 	StartDrag(info->iItem, info->ptAction);
@@ -1386,7 +1426,13 @@ void ShellBrowserImpl::OnListViewBeginRightClickDrag(const NMLISTVIEW *info)
 
 void ShellBrowserImpl::StartDrag(int draggedItem, const POINT &startPoint)
 {
-	auto pidls = GetSelectedItemPidls();
+	// The special ".." entry cannot be dragged.
+	if (GetItemByIndex(draggedItem).isParentEntry)
+	{
+		return;
+	}
+
+	auto pidls = GetSelectedNonParentItemPidls();
 
 	if (pidls.empty())
 	{
@@ -1478,6 +1524,12 @@ void ShellBrowserImpl::SaveColumnLayoutAsDefault()
 BOOL ShellBrowserImpl::OnListViewBeginLabelEdit(const NMLVDISPINFO *dispInfo)
 {
 	const auto &item = GetItemByIndex(dispInfo->item.iItem);
+
+	// The special ".." entry cannot be renamed. Returning TRUE cancels the label edit.
+	if (item.isParentEntry)
+	{
+		return TRUE;
+	}
 
 	SFGAOF attributes = SFGAO_CANRENAME;
 	HRESULT hr = GetItemAttributes(item.pidlComplete.Raw(), &attributes);

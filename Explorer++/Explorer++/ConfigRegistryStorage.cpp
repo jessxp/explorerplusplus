@@ -143,6 +143,8 @@ void LoadFromKey(HKEY settingsKey, Config &config)
 		config.globalFolderSettings.displayMixedFilesAndFolders);
 	RegistrySettings::Read32BitValueFromRegistry(settingsKey, L"UseNaturalSortOrder",
 		config.globalFolderSettings.useNaturalSortOrder);
+	RegistrySettings::Read32BitValueFromRegistry(settingsKey, L"ShowParentFolderEntry",
+		config.globalFolderSettings.showParentFolderEntry);
 	RegistrySettings::Read32BitValueFromRegistry(settingsKey, L"GoUpOnDoubleClick",
 		config.goUpOnDoubleClick);
 	RegistrySettings::Read32BitValueFromRegistry(settingsKey, L"ShowHiddenGlobal",
@@ -305,6 +307,8 @@ void SaveToKey(HKEY settingsKey, const Config &config)
 		config.globalFolderSettings.displayMixedFilesAndFolders);
 	RegistrySettings::SaveDword(settingsKey, L"UseNaturalSortOrder",
 		config.globalFolderSettings.useNaturalSortOrder);
+	RegistrySettings::SaveDword(settingsKey, L"ShowParentFolderEntry",
+		config.globalFolderSettings.showParentFolderEntry);
 	RegistrySettings::SaveDword(settingsKey, L"GoUpOnDoubleClick", config.goUpOnDoubleClick);
 	RegistrySettings::SaveDword(settingsKey, L"ShowHiddenGlobal",
 		config.defaultFolderSettings.showHidden);

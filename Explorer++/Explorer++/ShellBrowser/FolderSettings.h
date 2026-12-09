@@ -52,6 +52,7 @@ struct GlobalFolderSettings
 	ValueWrapper<UINT> oneClickActivateHoverTime = DEFAULT_LISTVIEW_HOVER_TIME;
 	bool displayMixedFilesAndFolders = false;
 	bool useNaturalSortOrder = true;
+	bool showParentFolderEntry = true;
 
 	FolderColumns folderColumns;
 

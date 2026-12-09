@@ -464,6 +464,30 @@ void ShellBrowserImpl::AddNavigationItems(const NavigationRequest *request,
 {
 	auto items = GetItemInformationFromPidls(request, itemPidls);
 
+	// Optionally add a special ".." entry that navigates to the parent folder.
+	if (m_config->globalFolderSettings.showParentFolderEntry
+		&& !IsNamespaceRoot(request->GetNavigateParams().pidl.Raw()))
+	{
+		unique_pidl_absolute pidlParent;
+		HRESULT hr = GetVirtualParentPath(request->GetNavigateParams().pidl.Raw(),
+			wil::out_param(pidlParent));
+
+		if (SUCCEEDED(hr))
+		{
+			ItemInfo_t parentItem;
+			parentItem.pidlComplete = PidlAbsolute(pidlParent.get());
+			parentItem.wfd.dwFileAttributes = FILE_ATTRIBUTE_DIRECTORY;
+			parentItem.isFindDataValid = true;
+			parentItem.parsingName = L"..";
+			parentItem.displayName = L"..";
+			parentItem.editingName = L"..";
+			parentItem.bDrive = FALSE;
+			parentItem.isParentEntry = true;
+
+			items.push_back(std::move(parentItem));
+		}
+	}
+
 	for (auto &item : items)
 	{
 		AddItemInternal(-1, item, FALSE);

@@ -58,6 +58,8 @@ std::unique_ptr<ResizableDialogHelper> FilesFoldersOptionsPage::InitializeResize
 		MovingType::None, SizingType::Horizontal);
 	controls.emplace_back(GetDlgItem(GetDialog(), IDC_USE_NATURAL_SORT_ORDER), MovingType::None,
 		SizingType::Horizontal);
+	controls.emplace_back(GetDlgItem(GetDialog(), IDC_SHOW_PARENT_FOLDER_ENTRY), MovingType::None,
+		SizingType::Horizontal);
 	return std::make_unique<ResizableDialogHelper>(GetDialog(), controls);
 }
 
@@ -149,6 +151,11 @@ void FilesFoldersOptionsPage::InitializeControls()
 		CheckDlgButton(GetDialog(), IDC_USE_NATURAL_SORT_ORDER, BST_CHECKED);
 	}
 
+	if (m_config->globalFolderSettings.showParentFolderEntry)
+	{
+		CheckDlgButton(GetDialog(), IDC_SHOW_PARENT_FOLDER_ENTRY, BST_CHECKED);
+	}
+
 	AddTooltipForControl(m_tooltipWindow, GetDlgItem(GetDialog(), IDC_USE_NATURAL_SORT_ORDER),
 		m_resourceLoader->LoadString(IDS_USE_NATURAL_SORT_ORDER_TOOLTIP));
 
@@ -203,6 +210,7 @@ void FilesFoldersOptionsPage::OnCommand(WPARAM wParam, LPARAM lParam)
 		case IDC_OPTIONS_HOVER_TIME:
 		case IDC_DISPLAY_MIXED_FILES_AND_FOLDERS:
 		case IDC_USE_NATURAL_SORT_ORDER:
+		case IDC_SHOW_PARENT_FOLDER_ENTRY:
 			m_settingChangedCallback();
 			break;
 
@@ -363,6 +371,9 @@ void FilesFoldersOptionsPage::SaveSettings()
 
 	m_config->globalFolderSettings.useNaturalSortOrder =
 		(IsDlgButtonChecked(GetDialog(), IDC_USE_NATURAL_SORT_ORDER) == BST_CHECKED);
+
+	m_config->globalFolderSettings.showParentFolderEntry =
+		(IsDlgButtonChecked(GetDialog(), IDC_SHOW_PARENT_FOLDER_ENTRY) == BST_CHECKED);
 
 	hCBSize = GetDlgItem(GetDialog(), IDC_COMBO_FILESIZES);
 

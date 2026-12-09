@@ -246,6 +246,8 @@ void LoadFromNode(IXMLDOMNode *settingsNode, Config &config)
 		config.globalFolderSettings.displayMixedFilesAndFolders);
 	GetBoolSetting(settingsNode, L"UseNaturalSortOrder",
 		config.globalFolderSettings.useNaturalSortOrder);
+	GetBoolSetting(settingsNode, L"ShowParentFolderEntry",
+		config.globalFolderSettings.showParentFolderEntry);
 	GetBoolSetting(settingsNode, L"OpenTabsInForeground", config.openTabsInForeground);
 
 	if (bool sortAscending;
@@ -475,6 +477,9 @@ void SaveToNode(IXMLDOMDocument *xmlDocument, IXMLDOMElement *settingsNode, cons
 	XMLSettings::WriteStandardSetting(xmlDocument, settingsNode, SETTING_NODE_NAME,
 		L"UseNaturalSortOrder",
 		XMLSettings::EncodeBoolValue(config.globalFolderSettings.useNaturalSortOrder));
+	XMLSettings::WriteStandardSetting(xmlDocument, settingsNode, SETTING_NODE_NAME,
+		L"ShowParentFolderEntry",
+		XMLSettings::EncodeBoolValue(config.globalFolderSettings.showParentFolderEntry));
 	XMLSettings::WriteStandardSetting(xmlDocument, settingsNode, SETTING_NODE_NAME,
 		L"OpenTabsInForeground", XMLSettings::EncodeBoolValue(config.openTabsInForeground));
 	XMLSettings::WriteStandardSetting(xmlDocument, settingsNode, SETTING_NODE_NAME,

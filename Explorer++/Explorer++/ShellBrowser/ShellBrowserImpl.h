@@ -200,7 +200,11 @@ private:
 		when items need to be rearranged). */
 		int iRelativeSort;
 
-		ItemInfo_t() : wfd({}), isFindDataValid(false), bDrive(FALSE)
+		// Indicates that the item is the special ".." entry used to navigate to the parent folder,
+		// rather than an actual item in the current folder.
+		bool isParentEntry;
+
+		ItemInfo_t() : wfd({}), isFindDataValid(false), bDrive(FALSE), isParentEntry(false)
 		{
 		}
 	};
@@ -456,6 +460,7 @@ private:
 	void UpdateFileSelectionInfo(int internalIndex, BOOL selected);
 	void OnListViewKeyDown(const NMLVKEYDOWN *lvKeyDown);
 	std::vector<PidlAbsolute> GetSelectedItemPidls() const;
+	std::vector<PidlAbsolute> GetSelectedNonParentItemPidls() const;
 	void OnListViewBeginDrag(const NMLISTVIEW *info);
 	void OnListViewBeginRightClickDrag(const NMLISTVIEW *info);
 	void StartDrag(int draggedItem, const POINT &startPoint);

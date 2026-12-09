@@ -706,7 +706,15 @@ unique_pidl_absolute ShellBrowserImpl::GetItemCompleteIdl(int index) const
 
 unique_pidl_child ShellBrowserImpl::GetItemChildIdl(int index) const
 {
-	return unique_pidl_child(ILCloneChild(GetItemByIndex(index).pridl.Raw()));
+	const auto &item = GetItemByIndex(index);
+
+	// The special ".." entry has no child pidl.
+	if (!item.pridl)
+	{
+		return {};
+	}
+
+	return unique_pidl_child(ILCloneChild(item.pridl.Raw()));
 }
 
 bool ShellBrowserImpl::InVirtualFolder() const
@@ -911,12 +919,18 @@ BasicItemInfo_t ShellBrowserImpl::getBasicItemInfo(int internalIndex) const
 
 	BasicItemInfo_t basicItemInfo;
 	basicItemInfo.pidlComplete.reset(ILCloneFull(itemInfo.pidlComplete.Raw()));
-	basicItemInfo.pridl.reset(ILCloneChild(itemInfo.pridl.Raw()));
+
+	if (itemInfo.pridl)
+	{
+		basicItemInfo.pridl.reset(ILCloneChild(itemInfo.pridl.Raw()));
+	}
+
 	basicItemInfo.wfd = itemInfo.wfd;
 	basicItemInfo.isFindDataValid = itemInfo.isFindDataValid;
 	StringCchCopy(basicItemInfo.szDisplayName, std::size(basicItemInfo.szDisplayName),
 		itemInfo.displayName.c_str());
 	basicItemInfo.isRoot = itemInfo.bDrive;
+	basicItemInfo.isParentEntry = itemInfo.isParentEntry;
 
 	return basicItemInfo;
 }
@@ -944,6 +958,13 @@ void ShellBrowserImpl::DeleteSelectedItems(bool permanent)
 	while ((item = ListView_GetNextItem(m_listView, item, LVNI_SELECTED)) != -1)
 	{
 		auto &itemInfo = GetItemByIndex(item);
+
+		// The special ".." entry must never be deleted.
+		if (itemInfo.isParentEntry)
+		{
+			continue;
+		}
+
 		pidls.push_back(itemInfo.pidlComplete.Raw());
 	}
 
@@ -957,7 +978,7 @@ void ShellBrowserImpl::DeleteSelectedItems(bool permanent)
 
 void ShellBrowserImpl::StartRenamingSelectedItems()
 {
-	StartRenamingItems(GetSelectedItemPidls());
+	StartRenamingItems(GetSelectedNonParentItemPidls());
 }
 
 void ShellBrowserImpl::StartRenamingItems(const std::vector<PidlAbsolute> &items)
@@ -1022,7 +1043,7 @@ void ShellBrowserImpl::StartRenamingMultipleItems(const std::vector<PidlAbsolute
 
 HRESULT ShellBrowserImpl::CopySelectedItemsToClipboard(ClipboardAction action)
 {
-	return CopyItemsToClipboard(GetSelectedItemPidls(), action);
+	return CopyItemsToClipboard(GetSelectedNonParentItemPidls(), action);
 }
 
 HRESULT ShellBrowserImpl::CopyItemsToClipboard(const std::vector<PidlAbsolute> &items,
@@ -1057,6 +1078,12 @@ HRESULT ShellBrowserImpl::CopyItemsToClipboard(const std::vector<PidlAbsolute> &
 
 			while ((item = ListView_GetNextItem(m_listView, item, LVNI_SELECTED)) != -1)
 			{
+				// The special ".." entry must never be marked as cut.
+				if (GetItemByIndex(item).isParentEntry)
+				{
+					continue;
+				}
+
 				std::wstring filename = GetItemName(item);
 				m_cutFileNames.emplace_back(filename);
 
@@ -1300,6 +1327,13 @@ void ShellBrowserImpl::SetFileAttributesForSelectedItems()
 	while ((index = ListView_GetNextItem(m_listView, index, LVNI_SELECTED)) != -1)
 	{
 		const ItemInfo_t &item = GetItemByIndex(index);
+
+		// The special ".." entry must never have its attributes changed.
+		if (item.isParentEntry)
+		{
+			continue;
+		}
+
 		selectedItems.emplace_back(item.pidlComplete, item.wfd);
 	}
 
@@ -1544,7 +1578,7 @@ std::optional<int> ShellBrowserImpl::MaybeGetShowLinkTargetItem() const
 
 void ShellBrowserImpl::CopySelectedItemsToFolder(TransferAction action)
 {
-	auto pidls = GetSelectedItemPidls();
+	auto pidls = GetSelectedNonParentItemPidls();
 
 	if (pidls.empty())
 	{

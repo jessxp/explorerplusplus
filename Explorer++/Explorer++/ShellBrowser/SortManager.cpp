@@ -39,6 +39,16 @@ int CALLBACK ShellBrowserImpl::Sort(int InternalIndex1, int InternalIndex2) cons
 	BasicItemInfo_t basicItemInfo1 = getBasicItemInfo(InternalIndex1);
 	BasicItemInfo_t basicItemInfo2 = getBasicItemInfo(InternalIndex2);
 
+	// The special ".." entry is always pinned to the top of the list.
+	if (basicItemInfo1.isParentEntry && !basicItemInfo2.isParentEntry)
+	{
+		return -1;
+	}
+	else if (!basicItemInfo1.isParentEntry && basicItemInfo2.isParentEntry)
+	{
+		return 1;
+	}
+
 	bool isFolder1 = ((basicItemInfo1.wfd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)
 						 == FILE_ATTRIBUTE_DIRECTORY)
 		? true

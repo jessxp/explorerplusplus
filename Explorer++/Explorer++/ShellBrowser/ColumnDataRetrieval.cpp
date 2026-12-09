@@ -469,6 +469,12 @@ HRESULT GetItemDetails(const BasicItemInfo_t &itemInfo, const SHCOLUMNID *pscid,
 
 HRESULT GetItemDetailsRawData(const BasicItemInfo_t &itemInfo, const SHCOLUMNID *pscid, VARIANT *vt)
 {
+	// The special ".." entry has no child pidl, so there are no details to retrieve.
+	if (!itemInfo.pridl)
+	{
+		return E_FAIL;
+	}
+
 	wil::com_ptr_nothrow<IShellFolder2> pShellFolder;
 	HRESULT hr = SHBindToParent(itemInfo.pidlComplete.get(), IID_PPV_ARGS(&pShellFolder), nullptr);
 
