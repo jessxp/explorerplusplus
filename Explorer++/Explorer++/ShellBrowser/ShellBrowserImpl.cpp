@@ -709,7 +709,7 @@ unique_pidl_child ShellBrowserImpl::GetItemChildIdl(int index) const
 	const auto &item = GetItemByIndex(index);
 
 	// The special ".." entry has no child pidl.
-	if (!item.pridl)
+	if (!item.pridl.HasValue())
 	{
 		return {};
 	}
@@ -920,7 +920,7 @@ BasicItemInfo_t ShellBrowserImpl::getBasicItemInfo(int internalIndex) const
 	BasicItemInfo_t basicItemInfo;
 	basicItemInfo.pidlComplete.reset(ILCloneFull(itemInfo.pidlComplete.Raw()));
 
-	if (itemInfo.pridl)
+	if (itemInfo.pridl.HasValue())
 	{
 		basicItemInfo.pridl.reset(ILCloneChild(itemInfo.pridl.Raw()));
 	}
