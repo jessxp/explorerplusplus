@@ -8,6 +8,7 @@
 #include "BrowserWindow.h"
 #include "ColorRuleModel.h"
 #include "ColumnHelper.h"
+#include "../Helper/DpiCompatibility.h"
 #include "Config.h"
 #include "FolderView.h"
 #include "IconFetcher.h"
@@ -1483,7 +1484,22 @@ void ShellBrowserImpl::AutoSizeColumns()
 
 	for (int i = 0; i < numColumns; i++)
 	{
-		ListView_SetColumnWidth(m_listView, i, LVSCW_AUTOSIZE);
+		// Sizing to the header as well as the contents ensures that column titles aren't cut off.
+		ListView_SetColumnWidth(m_listView, i, LVSCW_AUTOSIZE_USEHEADER);
+	}
+}
+
+void ShellBrowserImpl::GrowColumnToFitText(int columnIndex, const std::wstring &text)
+{
+	// Some column values (such as type and size) are retrieved asynchronously, so a column can't be
+	// sized to fit them when a folder is first shown. Instead, the column is widened as each value
+	// arrives. The padding allows for the margins around the text.
+	int dpi = static_cast<int>(DpiCompatibility::GetInstance().GetDpiForWindow(m_listView));
+	int requiredWidth = ListView_GetStringWidth(m_listView, text.c_str()) + MulDiv(12, dpi, 96);
+
+	if (requiredWidth > ListView_GetColumnWidth(m_listView, columnIndex))
+	{
+		ListView_SetColumnWidth(m_listView, columnIndex, requiredWidth);
 	}
 }
 

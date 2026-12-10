@@ -527,6 +527,7 @@ private:
 	Column_t GetFirstCheckedColumn();
 	size_t GetColumnIndexFromDisplayIndex(int displayIndex);
 	void ProcessColumnResult(int columnResultId);
+	void GrowColumnToFitText(int columnIndex, const std::wstring &text);
 	std::optional<int> GetColumnIndexByType(ColumnType columnType) const;
 	std::optional<ColumnType> GetColumnTypeByIndex(int index) const;
 

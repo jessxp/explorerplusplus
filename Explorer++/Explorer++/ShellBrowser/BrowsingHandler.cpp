@@ -456,6 +456,10 @@ void ShellBrowserImpl::OnNavigationComitted(const NavigationRequest *request)
 	AddNavigationItems(request, request->GetItems());
 	SelectItems(GetItemsToSelectAfterNavigation(request));
 
+	// Size the columns to fit the new folder's contents, so that names aren't cut off. This only
+	// applies in details view.
+	AutoSizeColumns();
+
 	SetNavigationState(NavigationState::Committed);
 }
 

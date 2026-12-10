@@ -97,6 +97,7 @@ void ShellBrowserImpl::ProcessColumnResult(int columnResultId)
 	auto columnText = std::make_unique<TCHAR[]>(result.columnText.size() + 1);
 	StringCchCopy(columnText.get(), result.columnText.size() + 1, result.columnText.c_str());
 	ListView_SetItemText(m_listView, *index, *columnIndex, columnText.get());
+	GrowColumnToFitText(*columnIndex, result.columnText);
 
 	m_columnResults.erase(itr);
 }

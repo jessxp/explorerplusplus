@@ -292,6 +292,9 @@ void ShellBrowserImpl::SetViewMode(ViewMode viewMode)
 	case ViewMode::SmallIcons:
 	case ViewMode::List:
 	case ViewMode::Details:
+		AutoSizeColumns();
+		break;
+
 	case ViewMode::Thumbnails:
 	case ViewMode::ExtraLargeIcons:
 	case ViewMode::LargeIcons:
