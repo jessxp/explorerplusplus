@@ -607,6 +607,17 @@ void ShellBrowserImpl::InsertAwaitingItems()
 		/* Insert the item into the list view control. */
 		int iItemIndex = ListView_InsertItem(m_listView, &lv);
 
+		if (m_folderSettings.viewMode == ViewMode::Details && firstColumn.type == ColumnType::Name)
+		{
+			// The name is already set, so the name column can be widened to fit it now.
+			auto nameColumnIndex = GetColumnIndexByType(ColumnType::Name);
+
+			if (nameColumnIndex)
+			{
+				GrowColumnToFitText(*nameColumnIndex, filename);
+			}
+		}
+
 		if (awaitingItem.bPosition && m_folderSettings.viewMode != ViewMode::Details)
 		{
 			POINT ptItem;

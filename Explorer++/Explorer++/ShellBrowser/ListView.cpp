@@ -1497,6 +1497,12 @@ void ShellBrowserImpl::GrowColumnToFitText(int columnIndex, const std::wstring &
 	int dpi = static_cast<int>(DpiCompatibility::GetInstance().GetDpiForWindow(m_listView));
 	int requiredWidth = ListView_GetStringWidth(m_listView, text.c_str()) + MulDiv(12, dpi, 96);
 
+	// The first column also shows each item's small icon.
+	if (columnIndex == 0)
+	{
+		requiredWidth += MulDiv(16, dpi, 96);
+	}
+
 	if (requiredWidth > ListView_GetColumnWidth(m_listView, columnIndex))
 	{
 		ListView_SetColumnWidth(m_listView, columnIndex, requiredWidth);
