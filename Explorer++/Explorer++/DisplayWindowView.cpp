@@ -24,6 +24,7 @@
 #include "DisplayWindowViewDelegate.h"
 #include "PopupMenuView.h"
 #include "../Helper/WindowHelper.h"
+#include "../Helper/DpiCompatibility.h"
 #include "../Helper/WindowSubclass.h"
 
 /* Defines how close the text can get to the bottom
@@ -36,6 +37,10 @@ next column. */
 
 #define MAIN_ICON_LEFT 20
 #define MAIN_ICON_TOP 20
+
+/* Defines the space between the main icon and the text, at 96 DPI. The
+text is positioned after the icon, so the icon can't cover it at any DPI. */
+#define MAIN_ICON_TEXT_SPACING 12
 
 /* Defines the position of thumbnails
 for image files. The y-coordinate of
@@ -53,7 +58,6 @@ DisplayWindowView::DisplayWindowView(HWND parent, const Config *config) :
 	m_font(CreateFontIndirect(&m_config->displayWindowFont.get()))
 {
 	m_LineSpacing = 20;
-	m_LeftIndent = 80;
 
 	m_bSizing = FALSE;
 	m_hbmThumbnail = nullptr;
@@ -81,6 +85,12 @@ DisplayWindowView::DisplayWindowView(HWND parent, const Config *config) :
 
 	FAIL_FAST_IF_FAILED(SHGetImageList(SHIL_EXTRALARGE, IID_PPV_ARGS(&m_systemImageList)));
 	FAIL_FAST_IF_FAILED(m_systemImageList->GetIconSize(&m_folderIconWidth, &m_folderIconHeight));
+
+	// The icon's size depends on the DPI, so the text is positioned relative to the icon's actual
+	// width, rather than at a fixed offset.
+	int dpi = static_cast<int>(DpiCompatibility::GetInstance().GetDpiForWindow(GetHWND()));
+	m_LeftIndent = static_cast<unsigned int>(
+		MAIN_ICON_LEFT + m_folderIconWidth + MulDiv(MAIN_ICON_TEXT_SPACING, dpi, 96));
 }
 
 DisplayWindowView::~DisplayWindowView()
