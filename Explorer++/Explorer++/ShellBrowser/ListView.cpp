@@ -46,6 +46,14 @@
 #include <format>
 #include <ranges>
 
+namespace
+{
+
+// The narrowest the name column is made when it's shrunk to fit the window, at 96 DPI.
+constexpr int NAME_COLUMN_MINIMUM_WIDTH = 150;
+
+}
+
 const std::vector<ColumnType> COMMON_REAL_FOLDER_COLUMNS = { ColumnType::Name, ColumnType::Type,
 	ColumnType::Size, ColumnType::DateModified, ColumnType::Authors, ColumnType::Title };
 
@@ -166,6 +174,14 @@ LRESULT ShellBrowserImpl::ListViewProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPAR
 	case WM_APP_INFO_TIP_READY:
 		ProcessInfoTipResult(static_cast<int>(wParam));
 		break;
+
+	case WM_SIZE:
+	{
+		// The list view updates its layout first, so that the new width is used.
+		LRESULT result = DefSubclassProc(hwnd, uMsg, wParam, lParam);
+		FitNameColumnToWindow();
+		return result;
+	}
 
 	case WM_DESTROY:
 		m_dropTargetRegistration.reset();
@@ -1484,16 +1500,46 @@ void ShellBrowserImpl::AutoSizeColumns()
 
 	for (int i = 0; i < numColumns; i++)
 	{
-		// Sizing to the header as well as the contents ensures that column titles aren't cut off.
-		ListView_SetColumnWidth(m_listView, i, LVSCW_AUTOSIZE_USEHEADER);
+		if (i < numColumns - 1)
+		{
+			// Sizing to the header as well as the contents ensures that column titles aren't cut
+			// off.
+			ListView_SetColumnWidth(m_listView, i, LVSCW_AUTOSIZE_USEHEADER);
+			continue;
+		}
+
+		// For the last column, LVSCW_AUTOSIZE_USEHEADER stretches the column to fill the rest of the
+		// list view, which would leave no space for the name column. So the column is sized to its
+		// contents, then widened to fit its title if necessary.
+		ListView_SetColumnWidth(m_listView, i, LVSCW_AUTOSIZE);
+
+		wchar_t headerText[256] = {};
+		LVCOLUMN column = {};
+		column.mask = LVCF_TEXT;
+		column.pszText = headerText;
+		column.cchTextMax = static_cast<int>(std::size(headerText));
+
+		if (ListView_GetColumn(m_listView, i, &column))
+		{
+			int headerWidth = GetRequiredColumnWidth(i, headerText);
+
+			if (headerWidth > ListView_GetColumnWidth(m_listView, i))
+			{
+				ListView_SetColumnWidth(m_listView, i, headerWidth);
+			}
+		}
 	}
+
+	auto nameColumnIndex = GetColumnIndexByType(ColumnType::Name);
+	m_nameColumnContentWidth =
+		nameColumnIndex ? ListView_GetColumnWidth(m_listView, *nameColumnIndex) : 0;
+
+	FitNameColumnToWindow();
 }
 
-void ShellBrowserImpl::GrowColumnToFitText(int columnIndex, const std::wstring &text)
+int ShellBrowserImpl::GetRequiredColumnWidth(int columnIndex, const std::wstring &text)
 {
-	// Some column values (such as type and size) are retrieved asynchronously, so a column can't be
-	// sized to fit them when a folder is first shown. Instead, the column is widened as each value
-	// arrives. The padding allows for the margins around the text.
+	// The padding allows for the margins around the text.
 	int dpi = static_cast<int>(DpiCompatibility::GetInstance().GetDpiForWindow(m_listView));
 	int requiredWidth = ListView_GetStringWidth(m_listView, text.c_str()) + MulDiv(12, dpi, 96);
 
@@ -1503,9 +1549,88 @@ void ShellBrowserImpl::GrowColumnToFitText(int columnIndex, const std::wstring &
 		requiredWidth += MulDiv(16, dpi, 96);
 	}
 
+	return requiredWidth;
+}
+
+void ShellBrowserImpl::GrowColumnToFitText(int columnIndex, const std::wstring &text)
+{
+	// Some column values (such as type and size) are retrieved asynchronously, so a column can't be
+	// sized to fit them when a folder is first shown. Instead, the column is widened as each value
+	// arrives.
+	int requiredWidth = GetRequiredColumnWidth(columnIndex, text);
+
+	if (GetColumnTypeByIndex(columnIndex) == ColumnType::Name)
+	{
+		// The name column is limited to the space left by the other columns, so only the width it
+		// would need is recorded here.
+		if (requiredWidth > m_nameColumnContentWidth)
+		{
+			m_nameColumnContentWidth = requiredWidth;
+			FitNameColumnToWindow();
+		}
+
+		return;
+	}
+
 	if (requiredWidth > ListView_GetColumnWidth(m_listView, columnIndex))
 	{
 		ListView_SetColumnWidth(m_listView, columnIndex, requiredWidth);
+
+		// This column now takes up more space, which leaves less for the name column.
+		FitNameColumnToWindow();
+	}
+}
+
+void ShellBrowserImpl::FitNameColumnToWindow()
+{
+	if (m_folderSettings.viewMode != ViewMode::Details)
+	{
+		return;
+	}
+
+	auto nameColumnIndex = GetColumnIndexByType(ColumnType::Name);
+
+	if (!nameColumnIndex)
+	{
+		return;
+	}
+
+	RECT clientRect;
+
+	if (!GetClientRect(m_listView, &clientRect))
+	{
+		return;
+	}
+
+	auto &dpiCompat = DpiCompatibility::GetInstance();
+	UINT dpi = dpiCompat.GetDpiForWindow(m_listView);
+	int availableWidth = clientRect.right - clientRect.left;
+
+	// Space is left for a vertical scrollbar even before one appears, so that the other columns
+	// don't get pushed out of view once enough items have been added.
+	if ((GetWindowLongPtr(m_listView, GWL_STYLE) & WS_VSCROLL) == 0)
+	{
+		availableWidth -= dpiCompat.GetSystemMetricsForDpi(SM_CXVSCROLL, dpi);
+	}
+
+	int numColumns = Header_GetItemCount(ListView_GetHeader(m_listView));
+
+	for (int i = 0; i < numColumns; i++)
+	{
+		if (i != *nameColumnIndex)
+		{
+			availableWidth -= ListView_GetColumnWidth(m_listView, i);
+		}
+	}
+
+	// The name column fills the space left by the other columns, up to the width it needs to show
+	// every name in full. It doesn't get narrower than the minimum, even in a small window.
+	int minimumWidth = MulDiv(NAME_COLUMN_MINIMUM_WIDTH, static_cast<int>(dpi), 96);
+	int width = std::min(m_nameColumnContentWidth, std::max(availableWidth, minimumWidth));
+
+	if (width != ListView_GetColumnWidth(m_listView, *nameColumnIndex))
+	{
+		ListView_SetColumnWidth(m_listView, *nameColumnIndex, width);
 	}
 }
 

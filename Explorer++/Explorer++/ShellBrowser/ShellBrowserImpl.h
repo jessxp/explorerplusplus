@@ -527,7 +527,9 @@ private:
 	Column_t GetFirstCheckedColumn();
 	size_t GetColumnIndexFromDisplayIndex(int displayIndex);
 	void ProcessColumnResult(int columnResultId);
+	int GetRequiredColumnWidth(int columnIndex, const std::wstring &text);
 	void GrowColumnToFitText(int columnIndex, const std::wstring &text);
+	void FitNameColumnToWindow();
 	std::optional<int> GetColumnIndexByType(ColumnType columnType) const;
 	std::optional<ColumnType> GetColumnTypeByIndex(int index) const;
 
@@ -661,6 +663,10 @@ private:
 
 	ShellBrowserView m_view;
 	HWND m_listView;
+
+	// The width the name column needs to show every name in full. The column is only given as much
+	// of this as fits in the list view alongside the other columns.
+	int m_nameColumnContentWidth = 0;
 	HWND m_owner;
 
 	BrowserWindow *const m_browser;
